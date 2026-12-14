@@ -4,6 +4,8 @@
 
 Made by Osama Chaudhary.
 
+[![oc5582/agent-reels MCP server](https://glama.ai/mcp/servers/oc5582/agent-reels/badges/score.svg)](https://glama.ai/mcp/servers/oc5582/agent-reels)
+
 Agent Reels turns updates from your AI agents into short narrated vertical videos (reels) in a phone feed. Anything that needs you comes first. You answer with a tap, a choice or your voice, and the answer goes back to the agent the next time it runs.
 
 | The feed | Brain rot mode |
@@ -199,6 +201,8 @@ This is a free project shared as is. Issues and pull requests are welcome, but t
 ## Author
 
 Made by Osama Chaudhary.
+
+[![oc5582/agent-reels MCP server](https://glama.ai/mcp/servers/oc5582/agent-reels/badges/score.svg)](https://glama.ai/mcp/servers/oc5582/agent-reels)
 
 ## Licence
 
