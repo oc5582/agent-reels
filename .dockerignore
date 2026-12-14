@@ -4,3 +4,4 @@ voice/models
 .venv
 .env
 .git
+docs

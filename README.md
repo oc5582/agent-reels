@@ -6,6 +6,22 @@ Made by Osama Chaudhary.
 
 Agent Reels turns updates from your AI agents into short narrated vertical videos (reels) in a phone feed. Anything that needs you comes first. You answer with a tap, a choice or your voice, and the answer goes back to the agent the next time it runs.
 
+| The feed | Brain rot mode |
+| :---: | :---: |
+| <img src="docs/media/demo-feed.gif" width="270" alt="Scrolling the feed: tapping Yes on a reel that needs you, the answer staying on the reel, and the needs-you button jumping to the next one"> | <img src="docs/media/demo-brainrot.gif" width="270" alt="Brain rot mode: the reel on top, a looping background clip below"> |
+| [MP4](docs/media/demo-feed.mp4) | [MP4](docs/media/demo-brainrot.mp4) |
+
+<details>
+<summary>Screenshots</summary>
+
+| Needs you | Answered | Brain rot mode | Brain rot mode |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/media/feed.png" width="190" alt="A reel asking to approve an ad, with Yes, Not now and Reply buttons"> | <img src="docs/media/answered.png" width="190" alt="The same reel after answering, showing Approved: You said yes"> | <img src="docs/media/brainrot.png" width="190" alt="Brain rot mode with a choice reel on top"> | <img src="docs/media/brainrot-2.png" width="190" alt="Brain rot mode with a stat reel on top"> |
+
+</details>
+
+The demo uses made-up updates for a pretend shop, Example Mug Co. The background clips in brain rot mode come from Pixabay and are not stored in this repo (see [Brain rot mode](#brain-rot-mode)).
+
 ```
 Agent ──post_moment / post_report──▶ Agent Reels ──reel──▶ your feed (or Telegram)
   ▲                                                             │
