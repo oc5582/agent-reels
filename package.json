@@ -1,0 +1,32 @@
+{
+  "name": "agent-reels",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Your AI agents post short updates; you scroll them as narrated vertical reels and answer with a tap. Includes an MCP server for Claude agents.",
+  "scripts": {
+    "start": "node --no-warnings --env-file-if-exists=.env src/server.js",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "playwright": "1.63.0",
+    "zod": "^4.6.7"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "ai-agents",
+    "reels"
+  ],
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

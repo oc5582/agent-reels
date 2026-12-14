@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-reels:moment:0.1",
+  "title": "Moment",
+  "description": "One short update from an AI agent to a person (Moment spec v0.1, see SPEC.md). Unknown fields are allowed and should be ignored by viewer apps.",
+  "type": "object",
+  "required": ["agent", "status", "headline", "summary"],
+  "properties": {
+    "spec_version": { "description": "Proposed. Which version of the spec this Moment follows. Missing means \"0.1\".", "const": "0.1" },
+    "id": { "description": "Proposed. Set by the receiving app, not the agent.", "type": "string", "maxLength": 64 },
+    "created_at": { "description": "Proposed. Set by the receiving app when the Moment arrives (RFC 3339).", "type": "string", "format": "date-time" },
+    "agent": { "description": "Name of the agent posting.", "type": "string", "minLength": 1, "maxLength": 60 },
+    "status": { "$ref": "#/$defs/status" },
+    "headline": { "description": "The point in under 8 words.", "type": "string", "minLength": 3, "maxLength": 70 },
+    "summary": { "description": "2 to 4 plain sentences: what happened and why it matters.", "type": "string", "minLength": 3, "maxLength": 600 },
+    "ask": { "$ref": "#/$defs/ask" },
+    "context_ref": { "description": "The agent's own reference, sent back unchanged with every reply.", "type": "string", "maxLength": 200 },
+    "links": {
+      "type": "array", "maxItems": 3,
+      "items": {
+        "type": "object", "required": ["label", "url"],
+        "properties": { "label": { "type": "string", "maxLength": 40 }, "url": { "type": "string", "format": "uri" } }
+      }
+    },
+    "script": {
+      "description": "The exact lines to speak. Aim for 3 to 6 short sentences, 40 to 90 words.",
+      "type": "array", "maxItems": 7, "items": { "type": "string", "maxLength": 200 }
+    },
+    "sensitive": {
+      "description": "Exact text that must never be spoken and must be hidden wherever it would show.",
+      "type": "array", "maxItems": 20, "items": { "type": "string" }
+    },
+    "visual": { "$ref": "#/$defs/visual" }
+  },
+  "$defs": {
+    "status": {
+      "description": "needs_you: the person has to decide or do something. problem: something failed. good: a win. waiting: blocked on someone else. info: routine progress or a change of plan.",
+      "enum": ["needs_you", "problem", "good", "waiting", "info"]
+    },
+    "ask": {
+      "type": "object",
+      "required": ["type", "question"],
+      "properties": {
+        "type": { "enum": ["approve", "choice", "text"] },
+        "question": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 40 } }
+      },
+      "if": { "properties": { "type": { "const": "choice" } } },
+      "then": { "required": ["options"] }
+    },
+    "visual": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["type", "value", "label"],
+          "properties": {
+            "type": { "const": "stat" },
+            "value": { "type": ["number", "string"] },
+            "label": { "type": "string", "maxLength": 40 },
+            "of": { "type": "number" }
+          }
+        },
+        {
+          "type": "object", "required": ["type", "items"],
+          "properties": {
+            "type": { "const": "checklist" },
+            "title": { "type": "string", "maxLength": 50 },
+            "items": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {
+                "type": "object", "required": ["label"],
+                "properties": {
+                  "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "value": { "type": "string", "maxLength": 60 },
+                  "done": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "required": ["type", "done"],
+          "properties": {
+            "type": { "const": "progress" },
+            "done": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 30 } },
+            "pending": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 30 }, "default": [] }
+          }
+        },
+        {
+          "type": "object", "required": ["type", "lines"],
+          "properties": {
+            "type": { "const": "text" },
+            "lines": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string", "maxLength": 170 } }
+          }
+        }
+      ]
+    },
+    "reply": {
+      "description": "Proposed. A person's answer to a Moment, as handed to the agent.",
+      "type": "object",
+      "required": ["moment_id", "answered_at", "answer"],
+      "properties": {
+        "spec_version": { "const": "0.1" },
+        "moment_id": { "type": "string", "maxLength": 64 },
+        "context_ref": { "type": "string", "maxLength": 200 },
+        "answered_at": { "type": "string", "format": "date-time" },
+        "answer": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["approve", "reject", "choice", "text", "not_now", "seen"] },
+            "option": { "type": "string", "maxLength": 40 },
+            "option_index": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "text": { "type": "string" },
+            "via": { "enum": ["typed", "voice"] }
+          },
+          "allOf": [
+            { "if": { "properties": { "type": { "const": "choice" } } }, "then": { "required": ["option", "option_index"] } },
+            { "if": { "properties": { "type": { "const": "text" } } }, "then": { "required": ["text"] } }
+          ]
+        }
+      }
+    }
+  }
+}

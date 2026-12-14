@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/static/manifest.json">
+<title>Agent Reels</title>
+<style>
+:root{color-scheme:dark;--bar:132px;--amber:#FFB020;--green:#2BD67B;--ink:#F4F6FA;--muted:rgba(255,255,255,.6)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:#000;color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#feed::-webkit-scrollbar{display:none}
+.item{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;position:relative}
+.stage{flex:1;display:grid;place-items:center;position:relative;background:#0a0c11;overflow:hidden}
+/* the whole 9:16 reel fits the space above the bar (letterboxed if the screen is wider), nothing cut off */
+.stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.paused::after{content:"";position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.5) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>') center/36px no-repeat;pointer-events:none}
+.bar{height:calc(var(--bar) + env(safe-area-inset-bottom));padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#000;display:flex;flex-direction:column;gap:9px;justify-content:center}
+.q{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.acts button{flex:1 0 auto;min-height:46px;padding:0 16px;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);font-weight:650;font-size:15px}
+.acts button.main{background:var(--amber);border-color:var(--amber);color:#0a0c11}
+.acts button.reply{flex:0 0 auto}
+.done{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--green)}
+.done span{color:var(--muted);font-weight:500}
+.wait{display:grid;place-items:center;gap:14px;text-align:center;padding:24px;color:var(--muted)}
+.spin{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#fff;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+.wait h2{color:var(--ink);font-size:22px;line-height:1.15;text-wrap:balance}
+.end{height:100dvh;scroll-snap-align:start;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 35%,rgba(43,214,123,.18),transparent 60%)}
+.end h1{font-size:36px;line-height:1.05;letter-spacing:-.02em;margin:18px 0 8px}
+.end p{color:var(--muted)}
+.end .ring{width:88px;height:88px;margin:auto}
+#start{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(0,0,0,.78);backdrop-filter:blur(10px)}
+#start h1{font-size:30px;line-height:1.1;text-wrap:balance}
+#start p{color:var(--muted);margin:10px 0 22px}
+#start button{background:var(--amber);color:#0a0c11;border:0;border-radius:99px;padding:15px 30px;font-weight:750;font-size:17px;min-height:50px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#15171d;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+#sheet.open{transform:none}
+#sheet h3{font-size:15px;color:var(--muted);font-weight:600;margin-bottom:10px}
+#sheet textarea{width:100%;min-height:96px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:#0b0c10;color:var(--ink);font:16px/1.4 inherit;padding:12px;resize:none}
+#sheet .row{display:flex;gap:8px;margin-top:10px}
+#sheet .row button{min-height:48px;border-radius:14px;border:0;font-weight:700;padding:0 18px}
+#mic{background:rgba(255,255,255,.1)}#mic.on{background:#FF5A5F;color:#fff}
+#send{flex:1;background:var(--amber);color:#0a0c11}
+#cancel{background:transparent;color:var(--muted)}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-120%);transition:transform .25s;background:#fff;color:#000;padding:10px 16px;border-radius:18px;font-weight:650;z-index:11;font-size:14px;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.topr{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:5;display:flex;gap:8px;align-items:center}
+.count,#rotbtn{font:600 12.5px Inter,system-ui;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:99px;color:rgba(255,255,255,.85);border:0;min-height:32px}
+#rotbtn{width:32px;height:32px;padding:0;border-radius:50%;font-size:16px;line-height:1}
+#rotbtn[aria-pressed="true"]{background:#A78BFA;color:#0a0c11}
+/* brain rot mode: reel on the top half, a looping muted clip on the bottom half */
+.stage video.rotclip{display:none;position:absolute;left:0;top:auto;bottom:0;width:100%;height:50%;max-width:none;aspect-ratio:auto;object-fit:cover;pointer-events:none;background:#000}
+body.rot .stage video.rotclip{display:block}
+body.rot .stage video.reel{position:absolute;top:0;left:0;width:100%;height:50%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:50% 14%}
+body.rot .wait{position:absolute;top:0;left:0;right:0;height:50%}
+body.rot .paused::after{bottom:50%}
+body.rot .answer{bottom:calc(50% + 12px);width:calc(100% - 24px)}
+.count.open{background:var(--amber);color:#0a0c11;padding:6px 12px}
+.count:disabled{cursor:default}
+/* your answer, shown on the reel itself (covers the reel's own question block at the bottom) */
+.answer{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(calc(100% - 24px),calc((100dvh - var(--bar)) * .5625 - 24px));display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:rgba(10,12,17,.88);border:1.5px solid var(--green);backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.5);pointer-events:none;z-index:2}
+.answer i{font-style:normal;font-weight:800;font-size:18px;line-height:1.2;color:var(--green)}
+.answer b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--green)}
+.answer span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:650;font-size:16.5px;line-height:1.3;margin-top:2px}
+.answer.no{border-color:rgba(255,255,255,.35)}.answer.no i,.answer.no b{color:rgba(255,255,255,.75)}
+@media(min-width:700px){.item,.end{width:min(100vw,520px);margin:auto}}
+@media(prefers-reduced-motion:reduce){#sheet,#toast{transition:none}.spin{animation:none}}
+</style></head>
+<body>
+<div id="start"><div><h1>Your agents posted</h1><p id="startsub">Loading…</p><button id="go">Watch</button></div></div>
+<main id="feed" aria-label="Agent reels"></main>
+<div class="topr"><button id="rotbtn" aria-pressed="false" aria-label="Brain rot mode: split screen with a looping background clip" title="Brain rot mode">🧠</button><button class="count" id="count" hidden></button></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetq">
+  <h3 id="sheetq">Reply to your agent</h3>
+  <textarea id="txt" placeholder="Type or tap the mic and speak…"></textarea>
+  <div class="row"><button id="mic" aria-label="Speak your reply">🎤 Speak</button><button id="cancel">Cancel</button><button id="send">Send to agent</button></div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const el=(t,c,p,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;if(p)p.appendChild(e);return e};
+const api=(p,o={})=>fetch('/api'+p,{credentials:'same-origin',headers:{'content-type':'application/json'},...o}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof j.error==='string'?j.error:'Request failed');return j});
+const toast=(t,ms=2200)=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),ms)};
+const feed=$('#feed');
+let items=[],nodes=new Map(),started=false,cur=null,replyFor=null;
+
+// The answer that counts is the latest real one; a "Got it" only counts when there is nothing else.
+const lastAnswer=m=>[...m.replies].reverse().find(r=>r.kind!=='ack')||m.replies.at(-1)||null;
+function describe(r){
+  if(!r)return null;
+  return ({approve:{icon:'✓',title:'Approved',text:'You said yes'},
+    reject:{icon:'✕',title:'Not now',text:'You said not now',no:true},
+    choice:{icon:'✓',title:'You chose',text:r.value||''},
+    text:{icon:'💬',title:'You replied',text:'“'+(r.value||'')+'”'},
+    ack:{icon:'✓',title:'Seen',text:'You marked this as seen',no:true}})[r.kind]||null;
+}
+function badge(m,stage){
+  stage.querySelector('.answer')?.remove();
+  const a=describe(lastAnswer(m));if(!a)return;
+  const b=el('div','answer'+(a.no?' no':''),stage);b.setAttribute('role','status');
+  el('i',null,b,a.icon);const t=el('div',null,b);el('b',null,t,a.title);el('span',null,t,a.text);
+}
+
+function actions(m,bar){
+  bar.textContent='';
+  badge(m,bar.previousElementSibling);
+  const r=lastAnswer(m);
+  if(!m.changing&&r&&(r.kind!=='ack'||!m.ask)){
+    const a=describe(r);
+    const d=el('div','done',bar);el('b',null,d,r.kind==='ack'?'✓ Marked as seen':'✓ Sent to your agent');
+    if(r.kind!=='ack')el('span',null,d,r.kind==='choice'?r.value:r.kind==='text'?a.text.slice(0,40)+(a.text.length>40?'…”':''):a.title);
+    const again=el('div','acts',bar);
+    if(r.kind==='ack'){el('button','reply',again,'💬 Reply').onclick=()=>openSheet(m,bar,sender(m,bar))}
+    else el('button','reply',again,'Change answer').onclick=()=>{m.changing=true;actions(m,bar)};
+    return;
+  }
+  if(m.ask)el('div','q',bar,m.ask.question);
+  const acts=el('div','acts',bar);
+  const send=sender(m,bar);
+  if(m.ask?.type==='approve'){const y=el('button','main',acts,'Yes');y.onclick=()=>send('approve',null,'Sent: yes');el('button',null,acts,'Not now').onclick=()=>send('reject',null,'Sent: not now');}
+  if(m.ask?.type==='choice')m.ask.options.forEach((o,i)=>{const b=el('button',i===0?'main':null,acts,o);b.onclick=()=>send('choice',o,'Sent: '+o)});
+  const rb=el('button',m.ask?.type==='text'?'main':'reply',acts,m.ask?.type==='text'?'🎤 Answer':'💬 Reply');rb.onclick=()=>openSheet(m,bar,send);
+  if(!m.ask&&!m.changing)el('button',null,acts,'Got it').onclick=()=>send('ack',null,'Marked as seen');
+  if(m.changing)el('button','reply',acts,'Keep answer').onclick=()=>{m.changing=false;actions(m,bar)};
+}
+function sender(m,bar){
+  return (kind,value,label)=>api(`/moments/${m.id}/reply`,{method:'POST',body:JSON.stringify({kind,value})}).then(()=>{
+    m.answered=kind!=='ack'||m.answered;m.changing=false;m.replies.push({kind,value,at:new Date().toISOString()});
+    toast(label);actions(m,bar);updateEnd();if(kind!=='ack'||!m.ask)setTimeout(()=>next(m),700)}).catch(e=>toast(e.message));
+}
+
+function render(m){
+  const sec=el('section','item');sec.id=m.id;sec.dataset.id=m.id;
+  const stage=el('div','stage',sec);
+  const bar=el('div','bar',sec);
+  fill(m,stage);actions(m,bar);
+  sec._m=m;sec._stage=stage;sec._bar=bar;
+  return sec;
+}
+function fill(m,stage){
+  stage.textContent='';stage.classList.remove('paused');
+  if(m.video){const v=el('video','reel',stage);v.src=m.video;v.poster=m.poster;v.playsInline=true;v.preload='metadata';
+    v.onclick=()=>{if(v.paused){v.play();stage.classList.remove('paused')}else{v.pause();stage.classList.add('paused')}};
+    v.onended=()=>{api(`/moments/${m.id}/event`,{method:'POST',body:JSON.stringify({kind:'complete'})}).catch(()=>{});m.seen=true;if(!m.ask)setTimeout(()=>next(m),400)};
+  }else{const w=el('div','wait',stage);el('div','spin',w);el('h2',null,w,m.headline);el('p',null,w,m.render_state==='failed'?'This reel failed to render.':'Making this reel… about 2 minutes')}
+  // brain rot mode background (hidden, and never loaded, unless the mode is on)
+  const rc=el('video','rotclip',stage);rc.muted=true;rc.setAttribute('muted','');rc.loop=true;rc.playsInline=true;rc.preload='auto';rc.setAttribute('aria-hidden','true');rc.disablePictureInPicture=true;
+}
+function next(m){const n=document.getElementById(m.id)?.nextElementSibling;if(n)n.scrollIntoView({behavior:'smooth'})}
+
+function endCard(){
+  const s=el('section','end');s.id='end';
+  const box=el('div',null,s);
+  box.innerHTML='<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#2BD67B" stroke-width="5"/><path d="M19 33l9 9 17-18" fill="none" stroke="#2BD67B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  el('h1',null,box,"You're caught up");el('p',null,box,'');return s;
+}
+function updateEnd(){
+  const p=$('#end p');if(!p)return;
+  const open=items.filter(m=>m.ask&&!m.answered).length;
+  p.textContent=open?`${open} still waiting for your answer, scroll up`:`${items.length} update${items.length===1?'':'s'} · nothing waiting on you`;
+  const c=$('#count');c.hidden=!items.length;c.textContent=open?`${open} need${open===1?'s':''} you`:'All answered';
+  c.disabled=!open;c.classList.toggle('open',!!open);
+  c.setAttribute('aria-label',open?`${c.textContent}. Go to the next reel that needs your answer`:'All answered');
+}
+// Jump to the next reel waiting for an answer, after the one on screen (wrapping to the top).
+function nextOpen(){
+  const all=[...feed.querySelectorAll('.item')],open=all.filter(n=>n._m.ask&&!n._m.answered);
+  if(!open.length)return null;
+  const at=cur?all.indexOf(cur):-1;
+  return open.find(n=>all.indexOf(n)>at)||open[0];
+}
+$('#count').onclick=()=>{
+  const n=nextOpen();if(!n)return;
+  if(n===cur)return toast('This reel needs your answer');
+  n.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+};
+
+async function load(){
+  const {items:fresh}=await api('/feed');
+  if(!items.length){
+    items=fresh;feed.textContent='';
+    for(const m of items){const n=render(m);nodes.set(m.id,n);feed.appendChild(n);io.observe(n)}
+    feed.appendChild(endCard());
+    const need=items.filter(m=>m.ask&&!m.answered).length;
+    $('#startsub').textContent=items.length?`${items.length} reel${items.length>1?'s':''}${need?` · ${need} need${need>1?'':'s'} you`:''} · sound on`:'Nothing new yet. Your agents haven\'t posted.';
+    if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+  }else{
+    for(const f of fresh){const n=nodes.get(f.id);
+      if(!n){const sec=render(f);nodes.set(f.id,sec);items.push(f);feed.insertBefore(sec,$('#end'));io.observe(sec);toast('New reel: '+f.headline)}
+      else{
+        if(!n._m.video&&f.video){n._m.video=f.video;n._m.poster=f.poster;n._m.render_state=f.render_state;fill(n._m,n._stage);badge(n._m,n._stage);if(n===cur&&started)play(n)}
+        // answered somewhere else (another device, Telegram) while this page was open
+        if(f.replies.length>n._m.replies.length&&!n._m.changing){n._m.replies=f.replies;n._m.answered=f.answered;actions(n._m,n._bar)}
+      }}
+  }
+  updateEnd();rotSync();
+}
+function play(n){const v=n.querySelector('video.reel');if(!v)return;v.currentTime=0;v.play().catch(()=>n._stage.classList.add('paused'));
+  api(`/moments/${n.dataset.id}/event`,{method:'POST',body:JSON.stringify({kind:'view'})}).catch(()=>{})}
+const io=new IntersectionObserver(es=>{for(const e of es){const v=e.target.querySelector('video.reel');
+  if(e.isIntersecting&&e.intersectionRatio>.6){cur=e.target;if(started)play(e.target);history.replaceState(null,'','#'+e.target.id);rotSync()}
+  else if(v&&!v.paused){if(v.currentTime<v.duration*.5)api(`/moments/${e.target.dataset.id}/event`,{method:'POST',body:JSON.stringify({kind:'skip',value:v.currentTime})}).catch(()=>{});v.pause()}}},{threshold:[.6]});
+
+// reply sheet with speech-to-text (browser built-in, free)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function openSheet(m,bar,send){replyFor={m,send};$('#sheetq').textContent=m.ask?.question||`Reply about: ${m.headline}`;$('#txt').value='';$('#sheet').classList.add('open');cur?.querySelector('video.reel')?.pause();setTimeout(()=>$('#txt').focus(),250)}
+function closeSheet(){$('#sheet').classList.remove('open');stopMic();replyFor=null}
+function stopMic(){if(rec){rec.stop();rec=null}$('#mic').classList.remove('on');$('#mic').textContent='🎤 Speak'}
+$('#mic').hidden=!SR;
+$('#mic').onclick=()=>{if(rec)return stopMic();rec=new SR();rec.lang=navigator.language||'en-US';rec.interimResults=true;rec.continuous=true;
+  const base=$('#txt').value;rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('#txt').value=(base?base+' ':'')+t};
+  rec.onerror=e=>{toast('Mic: '+e.error);stopMic()};rec.onend=()=>stopMic();rec.start();$('#mic').classList.add('on');$('#mic').textContent='■ Stop'};
+$('#cancel').onclick=closeSheet;
+$('#send').onclick=()=>{const t=$('#txt').value.trim();if(!t)return toast('Type or say something first');const r=replyFor;closeSheet();r.send('text',t,'Sent to your agent')};
+
+// ---- brain rot mode: reel on top, a looping muted clip below. Off by default; the choice is saved on the server. ----
+const rot={on:false,ready:[],warned:false,poll:null};
+function rotApply(){
+  document.body.classList.toggle('rot',rot.on&&rot.ready.length>0);
+  const b=$('#rotbtn');b.setAttribute('aria-pressed',String(rot.on));
+  rotSync();
+}
+// Each reel gets the next clip in turn. Only the reel on screen and its neighbours load a clip; only the one on screen plays.
+function rotSync(){
+  const all=[...feed.querySelectorAll('.item')],at=cur?all.indexOf(cur):-1,active=document.body.classList.contains('rot');
+  all.forEach((n,i)=>{const v=n.querySelector('video.rotclip');if(!v)return;
+    if(!active||Math.abs(i-at)>1){if(!v.paused)v.pause();if(v.getAttribute('src')){v.removeAttribute('src');v.load()}return}
+    const src=`/media/brainrot/${rot.ready[i%rot.ready.length]}.mp4`;
+    if(v.getAttribute('src')!==src)v.src=src;
+    if(n===cur&&started)v.play().catch(()=>{});else v.pause();
+  });
+}
+async function rotStatus(){
+  const s=await api('/brainrot');rot.ready=s.ready;
+  if(s.running){if(!rot.poll)rot.poll=setInterval(()=>rotStatus().catch(()=>{}),4000)}
+  else{clearInterval(rot.poll);rot.poll=null;
+    const failed=s.clips.filter(c=>c.state==='failed');
+    if(rot.on&&!rot.warned&&(failed.length||!s.ready.length)){rot.warned=true;
+      console.info('Brain rot clips that could not be fetched:',failed.map(c=>`${c.id} ${c.name}: ${c.error}`));
+      toast(s.ready.length?`Brain rot: using ${s.ready.length} of ${s.clips.length} clips. Couldn't fetch ${failed.map(c=>c.name).join(', ')}`:'Brain rot: no background clips could be fetched',7000)}}
+  rotApply();return s;
+}
+$('#rotbtn').onclick=async()=>{
+  rot.on=!rot.on;rot.warned=false;rotApply();
+  try{await api('/settings',{method:'PUT',body:JSON.stringify({brainrot:rot.on})})}catch(e){toast(e.message)}
+  if(rot.on){const s=await rotStatus().catch(()=>null);if(s?.running&&!s.ready.length)toast('Getting background clips… the first time takes a minute')}
+};
+api('/settings').then(async s=>{rot.on=!!s.brainrot;rotApply();
+  if(rot.on){await api('/brainrot/prepare',{method:'POST',body:'{}'}).catch(()=>{});await rotStatus()}}).catch(()=>{});
+
+$('#go').onclick=()=>{started=true;$('#start').remove();if(cur)play(cur);rotSync()};
+load().catch(e=>{$('#startsub').textContent=e.message});
+setInterval(()=>load().catch(()=>{}),20000);
+}
+</script></body></html>

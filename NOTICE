@@ -1,0 +1,7 @@
+Agent Reels
+Copyright 2026 The Agent Reels authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Background clips for brain rot mode are not included. brainrot/clips.json only links to
+them; each clip is downloaded by the user from Pixabay or Mixkit under that site's licence.

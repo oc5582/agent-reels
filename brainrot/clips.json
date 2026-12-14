@@ -1,0 +1,20 @@
+{
+  "_note": "Background clips for brain rot mode. Only links live here: the Pixabay and Mixkit licences forbid redistributing the raw files unchanged, so the app downloads each clip from its page the first time the mode is turned on and keeps a cropped, looped copy in DATA_DIR/brainrot (never committed).",
+  "licences": {
+    "pixabay": { "name": "Pixabay Content License", "url": "https://pixabay.com/service/license-summary/", "credit_required": false },
+    "mixkit": { "name": "Mixkit Stock Video Free License", "url": "https://mixkit.co/license/#videoFree", "credit_required": false }
+  },
+  "clips": [
+    { "id": 1, "name": "Stickman running", "source": "https://pixabay.com/videos/stickman-running-adventure-escape-317591/", "licence": "pixabay" },
+    { "id": 2, "name": "Synthwave neon grid", "source": "https://pixabay.com/videos/synthwave-neon-grid-retro-futuristic-287463/", "licence": "pixabay" },
+    { "id": 3, "name": "Retro sports car", "source": "https://pixabay.com/videos/car-sports-car-retro-eighties-202825/", "licence": "pixabay" },
+    { "id": 4, "name": "Cyberpunk neon grid", "source": "https://pixabay.com/videos/neon-grid-cyberpunk-lines-388151/", "licence": "pixabay" },
+    { "id": 5, "name": "Kinetic sand", "source": "https://pixabay.com/videos/kinetic-sand-sand-turquoise-ball-144459/", "licence": "pixabay",
+      "backup": { "name": "Ink drop", "source": "https://pixabay.com/videos/ink-ink-drop-liquid-fluid-paint-42154/", "licence": "pixabay" } },
+    { "id": 6, "name": "3D cube", "source": "https://pixabay.com/videos/blender-3d-cube-learning-satisfy-332076/", "licence": "pixabay" },
+    { "id": 7, "name": "Purple slime", "source": "https://mixkit.co/free-stock-video/hands-of-a-woman-playing-with-purple-slime-47351/", "licence": "mixkit" },
+    { "id": 8, "name": "Plasticine kneading", "source": "https://mixkit.co/free-stock-video/woman-kneading-blue-and-orange-plasticine-47332/", "licence": "mixkit" },
+    { "id": 9, "name": "Paint drops marble", "source": "https://pixabay.com/videos/paint-drops-marble-cellule-motion-205509/", "licence": "pixabay" },
+    { "id": 10, "name": "Glass marbles", "source": "https://pixabay.com/videos/marbles-glass-balls-to-play-glass-48115/", "licence": "pixabay" }
+  ]
+}

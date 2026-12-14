@@ -1,0 +1,6 @@
+node_modules
+data
+voice/models
+.venv
+.env
+.git

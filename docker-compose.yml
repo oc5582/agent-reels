@@ -1,0 +1,16 @@
+# One command: docker compose up -d
+# Restarts by itself after a reboot or crash. Listens on this computer only (127.0.0.1).
+# Another port: AGENT_REELS_PORT=9000 docker compose up -d (and set PUBLIC_URL to match in .env).
+services:
+  agent-reels:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:${AGENT_REELS_PORT:-8787}:8787"
+    volumes:
+      - ./data:/data

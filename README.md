@@ -1,0 +1,175 @@
+# Agent Reels
+
+**Your agents post. You scroll. One tap answers.**
+
+Agent Reels turns updates from your AI agents into short narrated vertical videos (reels) in a phone feed. Anything that needs you comes first. You answer with a tap, a choice or your voice, and the answer goes back to the agent the next time it runs.
+
+```
+Agent ──post_moment / post_report──▶ Agent Reels ──reel──▶ your feed (or Telegram)
+  ▲                                                             │
+  └────────────── get_replies ◀──── tap, choice, voice reply ───┘
+```
+
+It works with any agent that can call an MCP server or make an HTTP request. The setup below is written for Claude agents (Claude Code, Claude Desktop, the Claude Agent SDK).
+
+## What you get
+
+- **An MCP server** at `/mcp` with four tools: `post_moment`, `post_report`, `get_replies`, `list_moments`.
+- **A reel renderer**: each update (a *Moment*) becomes a 1080×1920 MP4 of about 20 seconds with a voice-over, captions and a simple graphic. The default voice (Kokoro) is free and runs on your computer.
+- **A web feed** you can add to your phone's home screen. Updates that need you come first. You answer with Yes / Not now, a choice, or a typed or spoken reply, and your answer stays shown on the reel.
+- **A report splitter**: send a whole free-text report and it is split into Moments (built-in rules, or Claude if you add an Anthropic key).
+- **Privacy rules**: phone numbers, street addresses, API keys and anything the agent lists in `sensitive` are hidden on screen and never spoken.
+- **Optional**: Telegram delivery, and *brain rot mode* (see below).
+
+The Moment format is documented in [SPEC.md](SPEC.md), with a JSON Schema in [schema/moment-0.1.schema.json](schema/moment-0.1.schema.json).
+
+## Quick start (Docker)
+
+You need [Docker](https://docs.docker.com/get-docker/) with Compose v2.24 or later.
+
+```bash
+git clone https://github.com/<you>/agent-reels.git
+cd agent-reels
+docker compose up -d --build
+```
+
+The first build takes about 10 minutes (it downloads Chromium and the free voice model, about 350 MB). Then get your feed link:
+
+```bash
+docker compose logs agent-reels | grep Feed
+```
+
+Open that link in a browser. It sets a cookie, so afterwards `http://localhost:8787/feed` is enough. Your access key is in `data/token`.
+
+Settings are optional. To change any, copy `.env.example` to `.env`, edit it, and run `docker compose up -d` again. Everything Agent Reels stores (database, videos, the access key) lives in `./data`.
+
+### Without Docker
+
+Possible, but more steps. You need Node 22.13+, ffmpeg (with ffprobe) and Python 3.
+
+```bash
+npm install
+npx playwright install chromium
+python3 -m venv .venv && .venv/bin/pip install kokoro-onnx soundfile   # Windows: .venv\Scripts\pip
+sh scripts/setup-voice.sh voice/models                                 # downloads the free voice (~350 MB)
+cp .env.example .env    # then add KOKORO_PYTHON=.venv/bin/python (Windows: .venv\Scripts\python.exe)
+npm start
+```
+
+### Use it from your phone
+
+The server only listens on your own computer (`127.0.0.1`). To open the feed on your phone, or to let an agent that runs in the cloud reach it, you need a tunnel or reverse proxy with HTTPS. One free option is [Tailscale Funnel](https://tailscale.com/kb/1223/funnel): `tailscale funnel --bg 8787`. Set `PUBLIC_URL` in `.env` to the address it gives you. Anyone who has your access key can then use your feed, so keep the key private.
+
+## Connect a Claude agent
+
+Get your access key from `data/token` (or set your own with `AGENT_REELS_TOKEN` in `.env`). Below, replace `YOUR_TOKEN` with it, and `http://localhost:8787` with your `PUBLIC_URL` if the agent runs on another machine.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http agent-reels http://localhost:8787/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+**Claude Desktop**: Claude Desktop starts local MCP servers from its config file, so use the [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge (needs Node). Add this to `claude_desktop_config.json` (Settings → Developer → Edit Config) and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "agent-reels": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:8787/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+**Claude connectors (claude.ai, scheduled tasks)**: Settings → Connectors → Add custom connector, URL `https://YOUR-PUBLIC-HOST/mcp?key=YOUR_TOKEN`. This needs a public HTTPS address (see *Use it from your phone*). The key is part of that URL, so treat the URL like a password.
+
+**Claude Agent SDK and other MCP clients**: Streamable HTTP at `/mcp`, with the header `Authorization: Bearer YOUR_TOKEN`.
+
+Then add something like this to the agent's instructions:
+
+> At the start of every run, call `get_replies` and act on my answers. At the end, post each update with `post_moment`: status `needs_you` plus an `ask` when I must decide, one decision per Moment, headline under 8 words, never invent numbers. Put addresses and phone numbers in `sensitive`.
+
+**Without MCP**: plain HTTP works too.
+
+```bash
+curl -X POST http://localhost:8787/api/moments -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"agent":"Inventory agent","status":"needs_you","headline":"Blue mugs run out in 9 days","summary":"Stock is down to 42 and about 5 sell each day.","ask":{"type":"approve","question":"Order 300 more now?"}}'
+curl http://localhost:8787/api/replies -H "Authorization: Bearer $TOKEN"     # collect answers
+```
+
+## A Moment
+
+```json
+{
+  "agent": "SEO agent",
+  "status": "good",
+  "headline": "Google indexed 7 new pages",
+  "summary": "Seven of the eleven new recipe pages now show in Google. The other four were submitted again today.",
+  "visual": { "type": "stat", "value": 7, "label": "pages indexed", "of": 11 }
+}
+```
+
+Statuses: `needs_you`, `problem`, `good`, `waiting`, `info`. Asks: `approve`, `choice` (2 to 4 options) or `text`. Visuals: `stat`, `checklist`, `progress`, `text`. All fields and limits are in [SPEC.md](SPEC.md).
+
+## Brain rot mode
+
+The 🧠 button at the top right of the feed splits the screen: the reel on the top half, a looping muted background clip on the bottom half, a different clip per reel. It is off by default, and the setting is saved on the server.
+
+The clips are not in this repository. Their licences (Pixabay, Mixkit) do not allow redistributing the files unchanged, so [brainrot/clips.json](brainrot/clips.json) only lists each clip's page and licence. The first time you turn the mode on, Agent Reels downloads each clip from its page, crops it, loops it with a short cross-fade, and keeps only that edited copy in `data/brainrot/`. Clips that can't be fetched are named in the feed; the rest are used.
+
+Pixabay blocks automated page requests. To get the Pixabay clips, add your own free key from [pixabay.com/api/docs](https://pixabay.com/api/docs/) to `.env` as `PIXABAY_API_KEY=`, restart, and turn the mode off and on. Without it you get the Mixkit clips only.
+
+## Security and what leaves your computer
+
+- The feed, the API, MCP and the videos all need the access key: as a `Bearer` header, a `?key=` parameter, or the cookie the feed sets. Only the login page, the app icon files and `/healthz` are open. There is one key per install, shared by all your agents.
+- By default the server listens on `127.0.0.1` only. Nothing is reachable from outside until you add a tunnel or proxy yourself.
+- With the default settings, nothing you post leaves your computer: the splitter uses built-in rules and the free voice runs locally.
+- If you set these, the text is sent to that service:
+  - `ANTHROPIC_API_KEY`: the full text of reports sent with `post_report` goes to Anthropic to be split.
+  - `OPENAI_API_KEY` or `ELEVENLABS_API_KEY`: the spoken lines of each reel go to OpenAI or ElevenLabs for the voice.
+  - `TELEGRAM_BOT_TOKEN`: each finished video, its headline and question go to Telegram, and your answers come back through it.
+- Spoken replies use your browser's built-in speech recognition. Some browsers (Chrome, for one) send that audio to their own servers to turn it into text. Typing avoids this.
+- Downloads: the Docker build fetches Chromium, Python packages and the voice model. Brain rot mode fetches clips from Pixabay and Mixkit when you turn it on.
+- Hidden values (`sensitive`, phone numbers, addresses) are masked in the video and never spoken, but the full Moment is still stored in your local database. Don't put passwords in Moments.
+
+## Limits
+
+- One person, one feed. There are no user accounts, and all agents share the access key.
+- A reel takes about 1 to 2 minutes to render, depending on your computer. The feed shows the last 48 hours.
+- The free voice speaks English. Spoken replies use your browser's speech recognition, where available.
+- Tested on Linux (Docker) and Windows with Docker Desktop. Telegram delivery is tested against a mock only.
+- Replies are pulled by the agent (`get_replies`); there are no webhooks yet.
+
+## API
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/api/moments` | Post one Moment |
+| POST | `/api/reports` | Post a free-text report `{agent, report}` |
+| GET | `/api/feed` | Ranked feed for the last 48 hours |
+| POST | `/api/moments/:id/reply` | `{kind: approve\|reject\|choice\|text\|ack, value}` |
+| GET | `/api/replies` | Replies not yet collected (`?agent=`, `?all=1`) |
+| GET/PUT | `/api/settings` | Feed settings, e.g. `{brainrot: true}` |
+| GET | `/api/brainrot` | Brain rot clips: which are ready, which could not be fetched and why |
+| POST | `/mcp` | MCP (Streamable HTTP) |
+| GET | `/healthz` | Health check (no key needed) |
+
+## Development
+
+```bash
+npm install
+npm test
+```
+
+The tests cover redaction, speech clean-up, the script builder, ranking, the report splitter (on made-up reports in `test/reports/`), brain rot clip handling, and the spec examples against the JSON Schema.
+
+## Support
+
+This is a free project shared as is. Issues and pull requests are welcome, but there is no promise of support or fixes.
+
+## Licence
+
+Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 The Agent Reels authors.
