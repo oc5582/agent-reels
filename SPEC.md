@@ -150,7 +150,7 @@ Routine progress, with a progress visual and a sensitive value that is never spo
 
 ## Licence
 
-The text of this spec and its JSON Schema are released under the Apache License 2.0. Copyright 2026 The Agent Reels authors.
+The text of this spec and its JSON Schema are released under the Apache License 2.0. Copyright 2026 Osama Chaudhary.
 
 ## Appendix: JSON Schema
 

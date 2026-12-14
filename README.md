@@ -170,6 +170,10 @@ The tests cover redaction, speech clean-up, the script builder, ranking, the rep
 
 This is a free project shared as is. Issues and pull requests are welcome, but there is no promise of support or fixes.
 
+## Author
+
+Made by Osama Chaudhary.
+
 ## Licence
 
-Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 The Agent Reels authors.
+Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 Osama Chaudhary.
