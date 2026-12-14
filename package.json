@@ -7,6 +7,7 @@
   "author": "Osama Chaudhary",
   "scripts": {
     "start": "node --no-warnings --env-file-if-exists=.env src/server.js",
+    "start:stdio": "node --no-warnings --env-file-if-exists=.env src/stdio.js",
     "test": "node --no-warnings --test test/*.test.js"
   },
   "engines": {

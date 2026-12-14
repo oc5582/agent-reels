@@ -106,6 +106,14 @@ claude mcp add --transport http agent-reels http://localhost:8787/mcp --header "
 
 **Claude Agent SDK and other MCP clients**: Streamable HTTP at `/mcp`, with the header `Authorization: Bearer YOUR_TOKEN`.
 
+**stdio (optional)**: for clients that start the server themselves. MCP then talks over stdin/stdout (no key needed) and the feed still runs at `http://localhost:8787/feed`. With Docker, build once (`docker build -t agent-reels .`) and use this as the command:
+
+```bash
+docker run -i --rm -p 127.0.0.1:8787:8787 -v ./data:/data agent-reels node src/stdio.js
+```
+
+Without Docker it is `npm run start:stdio`, which needs Chromium, ffmpeg and a voice set up on your computer. Stop the Docker Compose copy first, so only one runs on the same data folder.
+
 Then add something like this to the agent's instructions:
 
 > At the start of every run, call `get_replies` and act on my answers. At the end, post each update with `post_moment`: status `needs_you` plus an `ask` when I must decide, one decision per Moment, headline under 8 words, never invent numbers. Put addresses and phone numbers in `sensitive`.
