@@ -1,0 +1,5 @@
+# Keep LF everywhere: the files run inside a Linux container, even when cloned on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
