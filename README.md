@@ -2,6 +2,8 @@
 
 **Your agents post. You scroll. One tap answers.**
 
+Made by Osama Chaudhary.
+
 Agent Reels turns updates from your AI agents into short narrated vertical videos (reels) in a phone feed. Anything that needs you comes first. You answer with a tap, a choice or your voice, and the answer goes back to the agent the next time it runs.
 
 ```
