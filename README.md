@@ -46,7 +46,7 @@ The Moment format is documented in [SPEC.md](SPEC.md), with a JSON Schema in [sc
 You need [Docker](https://docs.docker.com/get-docker/) with Compose v2.24 or later.
 
 ```bash
-git clone https://github.com/<you>/agent-reels.git
+git clone https://github.com/oc5582/agent-reels.git
 cd agent-reels
 docker compose up -d --build
 ```
