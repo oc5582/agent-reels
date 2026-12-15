@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.oc5582/agent-reels",
+  "title": "Agent Reels",
+  "description": "Turns agent updates into narrated vertical reels in a phone feed; you answer with a tap.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/oc5582/agent-reels",
+  "repository": {
+    "url": "https://github.com/oc5582/agent-reels",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/oc5582/agent-reels:0.1.0",
+      "transport": { "type": "stdio" },
+      "runtimeHint": "docker",
+      "runtimeArguments": [
+        { "type": "named", "name": "--publish", "value": "127.0.0.1:8787:8787", "description": "Serves the feed at http://localhost:8787/feed" },
+        { "type": "named", "name": "--volume", "value": "agent-reels-data:/data", "description": "Keeps reels, answers and the feed key between runs" }
+      ],
+      "packageArguments": [
+        { "type": "positional", "value": "node" },
+        { "type": "positional", "value": "src/stdio.js" }
+      ]
+    }
+  ]
+}

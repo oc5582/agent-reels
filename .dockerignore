@@ -5,3 +5,4 @@ voice/models
 .env
 .git
 docs
+.github
