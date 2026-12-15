@@ -3,7 +3,8 @@
 # Another port: AGENT_REELS_PORT=9000 docker compose up -d (and set PUBLIC_URL to match in .env).
 services:
   agent-reels:
-    build: .
+    image: ghcr.io/oc5582/agent-reels:latest   # prebuilt image (Linux x86-64)
+    build: .                                   # fallback: docker compose up -d --build builds it here
     restart: unless-stopped
     env_file:
       - path: .env

@@ -50,10 +50,10 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose v2.24 or lat
 ```bash
 git clone https://github.com/oc5582/agent-reels.git
 cd agent-reels
-docker compose up -d --build
+docker compose up -d
 ```
 
-The first build takes about 10 minutes (it downloads Chromium and the free voice model, about 350 MB). Then get your feed link:
+The first start downloads the prebuilt image (about 1.4 GB, with Chromium and the free voice model), which takes a few minutes. To build it yourself instead, run `docker compose up -d --build` (about 10 minutes). The prebuilt image is for x86-64; on Apple silicon or ARM, Docker runs it in emulation, so building locally is faster there. Then get your feed link:
 
 ```bash
 docker compose logs agent-reels | grep Feed
@@ -108,11 +108,13 @@ claude mcp add --transport http agent-reels http://localhost:8787/mcp --header "
 
 **Claude Agent SDK and other MCP clients**: Streamable HTTP at `/mcp`, with the header `Authorization: Bearer YOUR_TOKEN`.
 
-**stdio (optional)**: for clients that start the server themselves. MCP then talks over stdin/stdout (no key needed) and the feed still runs at `http://localhost:8787/feed`. With Docker, build once (`docker build -t agent-reels .`) and use this as the command:
+**stdio (optional)**: for clients that start the server themselves. MCP then talks over stdin/stdout (no key needed) and the feed still runs at `http://localhost:8787/feed`. With Docker, use this as the command:
 
 ```bash
-docker run -i --rm -p 127.0.0.1:8787:8787 -v ./data:/data agent-reels node src/stdio.js
+docker run -i --rm -p 127.0.0.1:8787:8787 -v ./data:/data ghcr.io/oc5582/agent-reels:latest node src/stdio.js
 ```
+
+This is also how it is listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.oc5582/agent-reels) as `io.github.oc5582/agent-reels`.
 
 Without Docker it is `npm run start:stdio`, which needs Chromium, ffmpeg and a voice set up on your computer. Stop the Docker Compose copy first, so only one runs on the same data folder.
 
@@ -160,7 +162,7 @@ Pixabay blocks automated page requests. To get the Pixabay clips, add your own f
   - `OPENAI_API_KEY` or `ELEVENLABS_API_KEY`: the spoken lines of each reel go to OpenAI or ElevenLabs for the voice.
   - `TELEGRAM_BOT_TOKEN`: each finished video, its headline and question go to Telegram, and your answers come back through it.
 - Spoken replies use your browser's built-in speech recognition. Some browsers (Chrome, for one) send that audio to their own servers to turn it into text. Typing avoids this.
-- Downloads: the Docker build fetches Chromium, Python packages and the voice model. Brain rot mode fetches clips from Pixabay and Mixkit when you turn it on.
+- Downloads: the Docker image (or a local build) brings Chromium, Python packages and the voice model. Brain rot mode fetches clips from Pixabay and Mixkit when you turn it on.
 - Hidden values (`sensitive`, phone numbers, addresses) are masked in the video and never spoken, but the full Moment is still stored in your local database. Don't put passwords in Moments.
 
 ## Limits
