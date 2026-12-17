@@ -214,7 +214,6 @@ This is a free project shared as is. Issues and pull requests are welcome, but t
 Made by Osama Chaudhary.
 
 [![oc5582/agent-reels MCP server](https://glama.ai/mcp/servers/oc5582/agent-reels/badges/score.svg)](https://glama.ai/mcp/servers/oc5582/agent-reels)
-[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/oc5582/agent-reels)
 
 ## Licence
 
