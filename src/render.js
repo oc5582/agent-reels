@@ -16,18 +16,25 @@ function loadPlaywright() {
 
 let browserP;
 async function browser() {
-  if (!browserP) browserP = loadPlaywright().launch(config.chromiumPath ? { executablePath: config.chromiumPath } : {})
-    .then(b => { b.on('disconnected', () => { browserP = null; }); return b; });
+  if (!browserP) {
+    const p = loadPlaywright().launch(config.chromiumPath ? { executablePath: config.chromiumPath } : {});
+    browserP = p;
+    // Only forget this browser: a late event from an old one must not drop its replacement.
+    const forget = () => { if (browserP === p) browserP = null; };
+    p.then(b => b.on('disconnected', forget), forget);
+  }
   return browserP;
 }
 
-function ffmpeg(args, input) {
+export function ffmpeg(args, input) {
   return new Promise((resolve, reject) => {
     const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: [input ? 'pipe' : 'ignore', 'ignore', 'pipe'] });
-    let err = ''; p.stderr.on('data', d => { err += d; });
-    p.on('close', c => c === 0 ? resolve() : reject(new Error('ffmpeg: ' + err.slice(-500))));
+    let err = '', inputErr = null; p.stderr.on('data', d => { err += d; });
+    p.on('close', c => inputErr ? reject(inputErr) : c === 0 ? resolve() : reject(new Error('ffmpeg: ' + err.slice(-500))));
     p.on('error', reject);
-    if (input) input(p.stdin);
+    // A failure while feeding frames (e.g. a screenshot timeout) must fail this render, not crash the server.
+    if (input) p.stdin.on('error', () => {});
+    if (input) Promise.resolve().then(() => input(p.stdin)).catch(e => { inputErr = e; p.stdin.destroy(); p.kill('SIGKILL'); });
   });
 }
 
@@ -58,7 +65,14 @@ export async function renderVideo(data, audioFile, outFile) {
   const per = Math.ceil(frames / n);
   const tmp = outFile + '.segs'; fs.mkdirSync(tmp, { recursive: true });
   const segs = Array.from({ length: n }, (_, i) => path.join(tmp, `${i}.mp4`));
-  await Promise.all(segs.map((f, i) => renderSegment(data, i * per, Math.min(frames, (i + 1) * per), f)));
+  try {
+    await Promise.all(segs.map((f, i) => renderSegment(data, i * per, Math.min(frames, (i + 1) * per), f)));
+  } catch (e) {
+    // Chromium may be stuck: start a fresh one for the next render.
+    await Promise.race([closeBrowser().catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw e;
+  }
   fs.writeFileSync(path.join(tmp, 'list.txt'), segs.map(s => `file '${s}'`).join('\n'));
   await ffmpeg(['-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-i', audioFile, '-map', '0:v', '-map', '1:a',
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', outFile]);
@@ -79,4 +93,7 @@ export async function renderStill(data, t, outFile) {
   } finally { await page.close(); }
 }
 
-export async function closeBrowser() { if (browserP) (await browserP).close(); }
+export async function closeBrowser() {
+  const p = browserP; browserP = null;
+  if (p) await (await p).close();
+}
