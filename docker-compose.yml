@@ -9,6 +9,8 @@ services:
     env_file:
       - path: .env
         required: false
+    # Optional: stop a render from using up the computer's memory. 3g is enough for RENDER_WORKERS=2.
+    # mem_limit: 3g
     environment:
       DATA_DIR: /data
     ports:

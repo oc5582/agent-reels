@@ -32,7 +32,7 @@ export const config = {
   kokoroVoice: process.env.KOKORO_VOICE || 'af_heart',
   // Render
   fps: Number(process.env.RENDER_FPS || 30),
-  renderWorkers: Number(process.env.RENDER_WORKERS || 4),
+  renderWorkers: Number(process.env.RENDER_WORKERS || 2),
   chromiumPath: process.env.CHROMIUM_PATH || undefined,
   // Optional integrations
   anthropicKey: process.env.ANTHROPIC_API_KEY || '',
