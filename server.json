@@ -16,8 +16,11 @@
       "transport": { "type": "stdio" },
       "runtimeHint": "docker",
       "runtimeArguments": [
-        { "type": "named", "name": "--publish", "value": "127.0.0.1:8787:8787", "description": "Serves the feed at http://localhost:8787/feed" },
-        { "type": "named", "name": "--volume", "value": "agent-reels-data:/data", "description": "Keeps reels, answers and the feed key between runs" }
+        { "type": "named", "name": "-i" },
+        { "type": "named", "name": "--rm" },
+        { "type": "named", "name": "--publish", "value": "127.0.0.1:8788:8787", "description": "Serves the feed at http://localhost:8788/feed. Not 8787, which the Docker Compose setup uses" },
+        { "type": "named", "name": "--env", "value": "PUBLIC_URL=http://localhost:8788", "description": "The address used in feed links. Must match the published port" },
+        { "type": "named", "name": "--volume", "value": "agent-reels-data:/data", "description": "Keeps reels, answers and the feed key between runs. Separate from the ./data folder of a Docker Compose setup" }
       ],
       "packageArguments": [
         { "type": "positional", "value": "node" },
