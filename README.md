@@ -42,6 +42,8 @@ It works with any agent that can call an MCP server or make an HTTP request. The
 - **Privacy rules**: phone numbers, street addresses, API keys and anything the agent lists in `sensitive` are hidden on screen and never spoken.
 - **Optional**: Telegram delivery, and *brain rot mode* (see below).
 
+Setting it up with an AI coding agent such as Cline? Point it at [llms-install.md](llms-install.md).
+
 The Moment format is documented in [SPEC.md](SPEC.md), with a JSON Schema in [schema/moment-0.1.schema.json](schema/moment-0.1.schema.json).
 
 ## Quick start (Docker)
@@ -60,9 +62,22 @@ The first start downloads the prebuilt image (about 1.4 GB, with Chromium and th
 docker compose logs agent-reels | grep Feed
 ```
 
+Windows PowerShell: `docker compose logs agent-reels | Select-String Feed`
+
 Open that link in a browser. It sets a cookie, so afterwards `http://localhost:8787/feed` is enough. Your access key is in `data/token`.
 
 Settings are optional. To change any, copy `.env.example` to `.env`, edit it, and run `docker compose up -d` again. Everything Agent Reels stores (database, videos, the access key) lives in `./data`.
+
+### Memory
+
+Rendering needs memory. Measured with `docker stats` while rendering a 10-second reel with the free voice:
+
+| `RENDER_WORKERS` | Peak memory | Time |
+| :---: | :---: | :---: |
+| 1 | 1.6 GB | 81 s |
+| 2 (default) | 2.3 GB | 63 s |
+
+Allow about 0.7 GB for each extra worker. If your computer runs low, set `RENDER_WORKERS=1` in `.env`. To cap what Agent Reels can use, uncomment `mem_limit: 3g` in `docker-compose.yml`.
 
 ### Without Docker
 
@@ -85,7 +100,9 @@ The server only listens on your own computer (`127.0.0.1`). To open the feed on 
 
 Add this to the prompt of any recurring agent (Claude Code routine, cron'd Claude Code, Claude Desktop scheduled task):
 
-> At the start of each run, call get_replies on Agent Reels and act on my answers. Post each update as a Moment with post_moment (agent name "<your agent>"); anything that needs me gets status needs_you with an ask, one decision per Moment.
+> At the start of each run, call get_replies on Agent Reels with agent "YOUR AGENT NAME" and act on my answers. Post each update as a Moment with post_moment (agent name "YOUR AGENT NAME"); anything that needs me gets status needs_you with an ask, one decision per Moment.
+
+Replace YOUR AGENT NAME with a name for that agent, the same in both places. Each agent needs its own name, because replies are handed out by name.
 
 That's it: the agent reports as reels, you answer with a tap, and it picks your answers up next run.
 
@@ -120,23 +137,27 @@ claude mcp add --transport http agent-reels http://localhost:8787/mcp --header "
 **stdio (optional)**: for clients that start the server themselves. MCP then talks over stdin/stdout (no key needed) and the feed still runs at `http://localhost:8787/feed`. With Docker, use this as the command:
 
 ```bash
-docker run -i --rm -p 127.0.0.1:8787:8787 -v ./data:/data ghcr.io/oc5582/agent-reels:latest node src/stdio.js
+docker run -i --rm -p 127.0.0.1:8787:8787 -v agent-reels-data:/data ghcr.io/oc5582/agent-reels:latest node src/stdio.js
 ```
 
-This is also how it is listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.oc5582/agent-reels) as `io.github.oc5582/agent-reels`.
+`-i` keeps stdin open, which MCP needs, and `--rm` removes the container when the client stops. Your reels, answers and key stay in the Docker volume `agent-reels-data`. The feed link with your key is in the client's log for this server.
 
-Without Docker it is `npm run start:stdio`, which needs Chromium, ffmpeg and a voice set up on your computer. Stop the Docker Compose copy first, so only one runs on the same data folder.
+**Use Docker Compose or stdio, not both.** They don't share a feed: Compose keeps its data in `./data`, stdio in the `agent-reels-data` volume. If the Compose copy is already running, connect to it over HTTP as shown above. The stdio command would also fail with "port is already allocated", because both use port 8787. For the same reason, let only one client start the stdio version at a time.
+
+It is also on the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.oc5582/agent-reels) as `io.github.oc5582/agent-reels`, using stdio and the same `agent-reels-data` volume. Version 0.1.0 there uses port 8787, so stop the Compose copy before you install it. Later versions will use port 8788 (feed at `http://localhost:8788/feed`), as in [server.json](server.json).
+
+Without Docker, stdio is `npm run start:stdio`, which needs Chromium, ffmpeg and a voice set up on your computer. It uses `./data`, the same folder as Compose, so stop the Compose copy first.
 
 Then add something like this to the agent's instructions:
 
-> At the start of every run, call `get_replies` and act on my answers. At the end, post each update with `post_moment`: status `needs_you` plus an `ask` when I must decide, one decision per Moment, headline under 8 words, never invent numbers. Put addresses and phone numbers in `sensitive`.
+> At the start of every run, call `get_replies` with agent "YOUR AGENT NAME" and act on my answers. At the end, post each update with `post_moment` under the same name: status `needs_you` plus an `ask` when I must decide, one decision per Moment, headline under 8 words, never invent numbers. Put addresses and phone numbers in `sensitive`.
 
 **Without MCP**: plain HTTP works too.
 
 ```bash
 curl -X POST http://localhost:8787/api/moments -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" \
   -d '{"agent":"Inventory agent","status":"needs_you","headline":"Blue mugs run out in 9 days","summary":"Stock is down to 42 and about 5 sell each day.","ask":{"type":"approve","question":"Order 300 more now?"}}'
-curl http://localhost:8787/api/replies -H "Authorization: Bearer $TOKEN"     # collect answers
+curl "http://localhost:8787/api/replies?agent=Inventory%20agent" -H "Authorization: Bearer $TOKEN"     # collect answers
 ```
 
 ## A Moment
@@ -190,7 +211,7 @@ Pixabay blocks automated page requests. To get the Pixabay clips, add your own f
 | POST | `/api/reports` | Post a free-text report `{agent, report}` |
 | GET | `/api/feed` | Ranked feed for the last 48 hours |
 | POST | `/api/moments/:id/reply` | `{kind: approve\|reject\|choice\|text\|ack, value}` |
-| GET | `/api/replies` | Replies not yet collected (`?agent=`, `?all=1`) |
+| GET | `/api/replies` | Replies this agent has not collected yet. Always pass `?agent=NAME`; `?all=1` includes collected ones |
 | GET/PUT | `/api/settings` | Feed settings, e.g. `{brainrot: true}` |
 | GET | `/api/brainrot` | Brain rot clips: which are ready, which could not be fetched and why |
 | POST | `/mcp` | MCP (Streamable HTTP) |
@@ -203,7 +224,7 @@ npm install
 npm test
 ```
 
-The tests cover redaction, speech clean-up, the script builder, ranking, the report splitter (on made-up reports in `test/reports/`), brain rot clip handling, and the spec examples against the JSON Schema.
+The tests cover redaction, speech clean-up, the script builder, ranking, reply delivery with two agents, render failures (needs ffmpeg, skipped without it), the report splitter (on made-up reports in `test/reports/`), brain rot clip handling, and the spec examples against the JSON Schema.
 
 ## Support
 
