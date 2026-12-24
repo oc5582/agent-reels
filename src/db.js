@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS replies (
   created_at TEXT NOT NULL,
   kind TEXT NOT NULL,            -- approve | reject | choice | text | ack
   value TEXT,
-  delivered_at TEXT
+  delivered_at TEXT,             -- collected by the agent that asked
+  unnamed_at TEXT                -- handed to a caller that gave no agent name
 );
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,6 +43,9 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 `);
+
+// Databases made before unnamed_at existed get the column added.
+if (!db.prepare('PRAGMA table_info(replies)').all().some(c => c.name === 'unnamed_at')) db.exec('ALTER TABLE replies ADD COLUMN unnamed_at TEXT');
 
 const now = () => new Date().toISOString();
 const row2moment = r => r && ({ ...JSON.parse(r.body), id: r.id, created_at: r.created_at, priority: r.priority,
@@ -79,13 +83,16 @@ export const store = {
     return id;
   },
   repliesFor(momentId) { return db.prepare('SELECT * FROM replies WHERE moment_id = ? ORDER BY created_at').all(momentId); },
-  // Replies the agent has not collected yet. Marks them delivered.
+  // Replies not collected yet. Delivery is tracked per agent: only a call that names the agent marks
+  // its replies collected. A call without a name gets every agent's open replies once, and leaves
+  // them open for the agents they belong to.
   takeReplies({ agent = null, includeDelivered = false, limit = 50 } = {}) {
     const rows = db.prepare(`SELECT r.*, m.agent, m.headline, m.body FROM replies r JOIN moments m ON m.id = r.moment_id
-      WHERE (? IS NULL OR m.agent = ?) ${includeDelivered ? '' : 'AND r.delivered_at IS NULL'}
+      WHERE (? IS NULL OR m.agent = ?) ${includeDelivered ? '' : `AND r.delivered_at IS NULL ${agent ? '' : 'AND r.unnamed_at IS NULL'}`}
       ORDER BY r.created_at LIMIT ?`).all(agent, agent, limit);
     const t = now();
-    const mark = db.prepare('UPDATE replies SET delivered_at = COALESCE(delivered_at, ?) WHERE id = ?');
+    const col = agent ? 'delivered_at' : 'unnamed_at';
+    const mark = db.prepare(`UPDATE replies SET ${col} = COALESCE(${col}, ?) WHERE id = ?`);
     for (const r of rows) mark.run(t, r.id);
     return rows.map(r => {
       const m = JSON.parse(r.body);

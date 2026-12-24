@@ -66,7 +66,13 @@ Each string in `sensitive` must never be spoken and must be hidden wherever it w
 
 ## Replies
 
-Today in Agent Reels, the agent asks the app for answers it hasn't collected yet. It can filter by agent name and can ask again for answers it already collected. An answer is approve, reject, a chosen option, or a typed or spoken text reply, and the Moment's `context_ref` comes back with it. The feed also shows "Not now" and "Got it" on Moments.
+Today in Agent Reels, the agent asks the app for answers it hasn't collected yet, and gives its agent name: the same `agent` value it posts with. An answer is approve, reject, a chosen option, a typed or spoken text reply, or a note that the person saw the Moment, and the Moment's `context_ref` comes back with it.
+
+Delivery is tracked per agent:
+
+- A request that names an agent returns only that agent's replies and marks only those as collected. Each reply is handed over once.
+- An agent can ask again for replies it already collected.
+- A request without a name returns every agent's open replies once. It does not mark them as collected for the agents they belong to, so those agents still get them. Agents should always give their name.
 
 **Proposed reply object** for v0.1:
 
@@ -79,9 +85,9 @@ Today in Agent Reels, the agent asks the app for answers it hasn't collected yet
 | answer.option, answer.option_index | For `choice`: the option's text and its place in the list, counted from 0. |
 | answer.text, answer.via | For `text`: the answer, and `typed` or `voice`. |
 
-**Proposed delivery:** pull. The agent asks for new replies at the start of each run, and each reply is handed over once unless the agent asks for collected ones again. Push by webhook is left for a later version.
+**Proposed delivery:** pull. The agent asks for its new replies, by agent name, at the start of each run. Each reply is handed to its agent once unless the agent asks for collected ones again. Push by webhook is left for a later version.
 
-"Not now" and "Got it" reach the agent as replies too, as `not_now` and `seen`, so the agent knows the person saw the Moment. **Proposed:** Agent Reels' reply tool today lists only approve, reject, a chosen option and text, so passing these two on is not built yet.
+"Not now" and "Got it" reach the agent as replies too, so the agent knows the person saw the Moment. Today Agent Reels sends them as `reject` and `ack`. **Proposed:** send them as `not_now` and `seen`, so "not now" can be told apart from a firm no.
 
 ## Examples
 
