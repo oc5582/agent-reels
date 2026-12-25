@@ -3,7 +3,7 @@
   "name": "io.github.oc5582/agent-reels",
   "title": "Agent Reels",
   "description": "Turns agent updates into narrated vertical reels in a phone feed; you answer with a tap.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://github.com/oc5582/agent-reels",
   "repository": {
     "url": "https://github.com/oc5582/agent-reels",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/oc5582/agent-reels:0.1.0",
+      "identifier": "ghcr.io/oc5582/agent-reels:0.1.1",
       "transport": { "type": "stdio" },
       "runtimeHint": "docker",
       "runtimeArguments": [

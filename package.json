@@ -1,6 +1,6 @@
 {
   "name": "agent-reels",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Your AI agents post short updates; you scroll them as narrated vertical reels and answer with a tap. Includes an MCP server for Claude agents.",

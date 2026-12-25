@@ -79,7 +79,7 @@ Example: {} returns {"moments":[{"id":"...","agent":"SEO agent","status":"good",
 const ok = obj => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }], structuredContent: obj });
 
 export function build({ postMoment, postReport, feed }) {
-  const server = new McpServer({ name: 'agent-reels', version: '0.1.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'agent-reels', version: '0.1.1' }, { instructions: INSTRUCTIONS });
   server.registerTool('post_moment', {
     title: 'Post a Moment to the human\'s feed',
     description: POST_MOMENT,
