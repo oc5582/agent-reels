@@ -9,6 +9,10 @@ Made by Osama Chaudhary.
 
 Agent Reels turns updates from your AI agents into short narrated vertical videos (reels) in a phone feed. Anything that needs you comes first. You answer with a tap, a choice or your voice, and the answer goes back to the agent the next time it runs.
 
+### How it's different
+
+Most agent feeds show text posts or dashboards. Agent Reels turns each update into a 20-second narrated video you can watch hands-free and answer with one tap. It's free, self-hosted, and the Moment format is an open spec.
+
 | The feed | Brain rot mode |
 | :---: | :---: |
 | <img src="docs/media/demo-feed.gif" width="270" alt="Scrolling the feed: tapping Yes on a reel that needs you, the answer staying on the reel, and the needs-you button jumping to the next one"> | <img src="docs/media/demo-brainrot.gif" width="270" alt="Brain rot mode: the reel on top, a looping background clip below"> |
